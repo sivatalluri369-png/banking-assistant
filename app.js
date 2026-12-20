@@ -8,46 +8,332 @@ edd:{title:"Enhanced Due Diligence (EDD)",intro:"Customer profile and review",fi
 pension:{title:"Pension Disbursement Letter",intro:"Letter particulars",fields:[
 ["authority","To: Pension Disbursing Authority","text",true],["branch","Bank branch name","text",true],["date","Letter date","date",true],["pensioner","Name of pensioner","text",true],["ppo","PPO number / reference","text"],["loanType","Loan facility sanctioned","text",true],["loanAmount","Loan amount (₹)","number",true],["sanctionDate","Loan sanction date","date"],["account","Loan account reference (dummy only)","text"],["request","Specific request / remarks","textarea"],["signatory","Authorised signatory designation","text"]]}
 };
+
 let current="atm", currentValues={};
+
 const $=s=>document.querySelector(s);
+
 function today(){return new Date().toISOString().slice(0,10)}
-function openForm(key){current=key;const sc=schemas[key];currentValues={};$("#formTitle").textContent=sc.title;$("#fields").innerHTML=`<h3 class="groupTitle">${sc.intro}</h3>`+sc.fields.map(f=>fieldHTML(f)).join("");$("#editor").classList.add("open");$("#editor").setAttribute("aria-hidden","false");$("#progressBar").style.width="0";$("#fields").querySelectorAll("input,select,textarea").forEach(el=>{el.addEventListener("input",updateProgress);el.addEventListener("change",updateProgress)});updateProgress()}
-function fieldHTML(f){let [id,label,type,required,opts]=f;let req=required?' <span style="color:#bd4b42">*</span>':'';let control=type==="select"?`<select id="${id}"><option value="">Select…</option>${opts.map(o=>`<option>${o}</option>`).join("")}</select>`:type==="textarea"?`<textarea id="${id}" placeholder="Enter ${label.toLowerCase()}…"></textarea>`:`<input id="${id}" type="${type}" ${type==="date"?'':`placeholder="Enter ${label.toLowerCase()}…"`} ${type==="number"?'min="0" step="0.01"':''}>`;return `<div class="field"><label for="${id}">${label}${req}</label>${control}</div>`}
-function updateProgress(){let els=[...$("#fields").querySelectorAll("input,select,textarea")];let filled=els.filter(e=>e.value.trim()).length;$("#progressBar").style.width=(filled/els.length*100)+"%"}
-function collect(){let v={};schemas[current].fields.forEach(f=>v[f[0]]=$("#"+f[0]).value.trim());return v}
-function titleCase(s){return s.replace(/([A-Z])/g," $1").replace(/^./,x=>x.toUpperCase())}
-function readableDate(s){if(!s)return "—";let d=new Date(s+"T00:00:00");return d.toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"})}
-function labelFor(f){return f[1]}
-function saveDraft(){let values=collect();let required=schemas[current].fields.filter(f=>f[3]);let missing=required.filter(f=>!values[f[0]]);if(missing.length){toast("Please complete required fields: "+missing.map(f=>f[1]).slice(0,2).join(", "));return}let drafts=JSON.parse(localStorage.getItem("bwaDrafts")||"[]");drafts.unshift({id:Date.now(),key:current,title:schemas[current].title,when:new Date().toLocaleString(),values});localStorage.setItem("bwaDrafts",JSON.stringify(drafts.slice(0,20)));renderDrafts();toast("Draft saved on this device")}
-function renderDrafts(){let d=JSON.parse(localStorage.getItem("bwaDrafts")||"[]");$("#drafts").innerHTML=d.length?d.map(x=>`<div class="draft"><span><b>${x.title}</b><small>${x.when}</small></span><button class="linkbtn" data-open="${x.id}">Open</button></div>`).join(""):'<div class="empty">No saved drafts yet. Start with a template above.</div>';$("#drafts").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{let x=d.find(y=>y.id==b.dataset.open);openForm(x.key);Object.entries(x.values).forEach(([k,v])=>{let el=$("#"+k);if(el)el.value=v});updateProgress()})}
-function esc(s){return String(s||"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function buildPDF(kind){let values=collect(),sc=schemas[current];let required=sc.fields.filter(f=>f[3]),missing=required.filter(f=>!values[f[0]]);if(missing.length){toast("Complete required fields before generating PDF");return}
+
+function openForm(key){
+current=key;
+currentReportId=null;
+const sc=schemas[key];
+currentValues={};
+$("#formTitle").textContent=sc.title;
+$("#fields").innerHTML=`<h3 class="groupTitle">${sc.intro}</h3>`+sc.fields.map(f=>fieldHTML(f)).join("");
+$("#editor").classList.add("open");
+$("#editor").setAttribute("aria-hidden","false");
+$("#progressBar").style.width="0";
+$("#fields").querySelectorAll("input,select,textarea").forEach(el=>{
+el.addEventListener("input",updateProgress);
+el.addEventListener("change",updateProgress)
+});
+updateProgress()
+}
+
+function fieldHTML(f){
+let [id,label,type,required,opts]=f;
+let req=required?' <span style="color:#bd4b42">*</span>':'';
+let control=type==="select"
+?`<select id="${id}"><option value="">Select…</option>${opts.map(o=>`<option>${o}</option>`).join("")}</select>`
+:type==="textarea"
+?`<textarea id="${id}" placeholder="Enter ${label.toLowerCase()}…"></textarea>`
+:`<input id="${id}" type="${type}" ${type==="date"?'':`placeholder="Enter ${label.toLowerCase()}…"`} ${type==="number"?'min="0" step="0.01"':''}>`;
+return `<div class="field"><label for="${id}">${label}${req}</label>${control}</div>`
+}
+
+function updateProgress(){
+let els=[...$("#fields").querySelectorAll("input,select,textarea")];
+let filled=els.filter(e=>e.value.trim()).length;
+$("#progressBar").style.width=(filled/els.length*100)+"%"
+}
+
+function collect(){
+let v={};
+schemas[current].fields.forEach(f=>v[f[0]]=$("#"+f[0]).value.trim());
+return v
+}
+
+function readableDate(s){
+if(!s)return "—";
+let d=new Date(s+"T00:00:00");
+return d.toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"})
+}
+
+function saveDraft(){
+let values=collect();
+let required=schemas[current].fields.filter(f=>f[3]);
+let missing=required.filter(f=>!values[f[0]]);
+if(missing.length){
+toast("Please complete required fields: "+missing.map(f=>f[1]).slice(0,2).join(", "));
+return
+}
+let drafts=JSON.parse(localStorage.getItem("bwaDrafts")||"[]");
+drafts.unshift({id:Date.now(),key:current,title:schemas[current].title,when:new Date().toLocaleString(),values});
+localStorage.setItem("bwaDrafts",JSON.stringify(drafts.slice(0,20)));
+renderDrafts();
+toast("Draft saved on this device")
+}
+
+function renderDrafts(){
+let d=JSON.parse(localStorage.getItem("bwaDrafts")||"[]");
+$("#drafts").innerHTML=d.length
+?d.map(x=>`<div class="draft"><span><b>${x.title}</b><small>${x.when}</small></span><button class="linkbtn" data-open="${x.id}">Open</button></div>`).join("")
+:'<div class="empty">No saved drafts yet. Start with a template above.</div>';
+
+$("#drafts").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{
+let x=d.find(y=>y.id==b.dataset.open);
+openForm(x.key);
+Object.entries(x.values).forEach(([k,v])=>{
+let el=$("#"+k);
+if(el)el.value=v
+});
+updateProgress()
+})
+}
+
+function esc(s){
+return String(s||"—").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]))
+}
+
+function buildPDF(kind){
+let values=collect(),sc=schemas[current];
+let required=sc.fields.filter(f=>f[3]);
+let missing=required.filter(f=>!values[f[0]]);
+if(missing.length){
+toast("Complete required fields before generating PDF");
+return
+}
+
 let rows=sc.fields.map(f=>`<tr><th>${esc(f[1])}</th><td>${esc(values[f[0]]||"—").replace(/\n/g,"<br>")}</td></tr>`).join("");
 let heading=kind==="questionnaire"?"QUESTIONNAIRE & RESPONSE SHEET":sc.title.toUpperCase();
-let content=kind==="questionnaire"?`<h1>${heading}</h1><p class="subhead">${esc(sc.title)} · Generated ${new Date().toLocaleString("en-IN")}</p><table>${rows}</table>`:professional(sc,values,rows);
-let html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(sc.title)}</title><style>@page{size:A4;margin:18mm}body{font:11pt Arial,sans-serif;color:#172b3d}header{border-bottom:3px solid #183d5d;padding-bottom:12px;margin-bottom:22px}.brand{font-size:10pt;letter-spacing:1px;color:#43627c;font-weight:bold}h1{font-size:17pt;color:#163b5b;margin:12px 0 6px}.subhead{font-size:9pt;color:#657789;margin-bottom:20px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5de;padding:8px;text-align:left;vertical-align:top;font-size:9.5pt;line-height:1.45}th{width:32%;background:#f0f4f7;color:#263f55}.para{font-size:11pt;line-height:1.75;text-align:justify}.sign{margin-top:50px;display:flex;justify-content:space-between}.muted{color:#647789;font-size:9pt}.disclaimer{margin-top:26px;border-top:1px solid #d6dee5;padding-top:8px;font-size:8pt;color:#758391}</style></head><body><header><div class="brand">BANKING WORK ASSISTANT · PERSONAL DRAFT</div></header>${content}<div class="disclaimer">Draft generated from information entered by the user. Verify all details and obtain required approvals before official use. This prototype is not an official bank system.</div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
-showPDFPreview(html, sc.title)}
-function showPDFPreview(html, title){
-  let old=document.getElementById("pdfPreview");if(old)old.remove();
-  const wrap=document.createElement("div");wrap.id="pdfPreview";wrap.className="pdf-preview";
-  wrap.innerHTML=`<div class="pdf-toolbar"><button type="button" class="pdf-close" id="pdfClose">Close</button><strong>${esc(title)}</strong><button type="button" class="pdf-print" id="pdfPrint">Print / Save PDF</button></div><iframe title="PDF document preview" id="pdfFrame"></iframe><p class="pdf-help">On iPhone, tap Print / Save PDF. In the iOS print screen, open the preview and use Share → Save to Files or another app.</p>`;
-  document.body.appendChild(wrap);
-  const frame=wrap.querySelector("#pdfFrame");
-  frame.srcdoc=html.replace(/<script>[\s\S]*?<\/script>/i,"");
-  wrap.querySelector("#pdfClose").onclick=()=>wrap.remove();
-  wrap.querySelector("#pdfPrint").onclick=()=>{
-    try{frame.contentWindow.focus();frame.contentWindow.print();}
-    catch(e){toast("Printing is unavailable in this browser. Try Safari.");}
-  };
+let content=kind==="questionnaire"
+?`<h1>${heading}</h1><p class="subhead">${esc(sc.title)} · Generated ${new Date().toLocaleString("en-IN")}</p><table>${rows}</table>`
+:professional(sc,values,rows);
+
+let html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(sc.title)}</title><style>
+@page{size:A4;margin:18mm}
+body{font:11pt Arial,sans-serif;color:#172b3d}
+header{border-bottom:3px solid #183d5d;padding-bottom:12px;margin-bottom:22px}
+.brand{font-size:10pt;letter-spacing:1px;color:#43627c;font-weight:bold}
+h1{font-size:17pt;color:#163b5b;margin:12px 0 6px}
+.subhead{font-size:9pt;color:#657789;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{border:1px solid #cbd5de;padding:8px;text-align:left;vertical-align:top;font-size:9.5pt;line-height:1.45}
+th{width:32%;background:#f0f4f7;color:#263f55}
+.para{font-size:11pt;line-height:1.75;text-align:justify}
+.sign{margin-top:50px;display:flex;justify-content:space-between}
+.muted{color:#647789;font-size:9pt}
+.disclaimer{margin-top:26px;border-top:1px solid #d6dee5;padding-top:8px;font-size:8pt;color:#758391}
+</style></head><body>
+<header><div class="brand">BANKING WORK ASSISTANT · PERSONAL DRAFT</div></header>
+${content}
+<div class="disclaimer">Draft generated from information entered by the user. Verify all details and obtain required approvals before official use. This prototype is not an official bank system.</div>
+</body></html>`;
+
+showPDFPreview(html,sc.title)
 }
-function professional(sc,v,rows){if(current==="pension"){let amt=Number(v.loanAmount||0).toLocaleString("en-IN");return `<h1>REQUEST REGARDING PENSION DISBURSEMENT</h1><p class="muted">Date: ${readableDate(v.date)}</p><p class="para">To,<br>${esc(v.authority)}<br><br><b>Subject: Request not to transfer pension disbursement without obtaining No Objection Certificate from the lending bank</b></p><p class="para">Sir/Madam,</p><p class="para">This is to inform you that our branch, <b>${esc(v.branch)}</b>, has sanctioned a loan facility of <b>₹${esc(amt)}</b> to the pensioner, <b>${esc(v.pensioner)}</b>${v.ppo?`, PPO reference ${esc(v.ppo)}`:""}. The facility details are mentioned below.</p><table><tr><th>Pensioner name</th><td>${esc(v.pensioner)}</td></tr><tr><th>PPO reference</th><td>${esc(v.ppo)}</td></tr><tr><th>Loan facility</th><td>${esc(v.loanType)}</td></tr><tr><th>Loan amount</th><td>₹${esc(amt)}</td></tr><tr><th>Loan account reference</th><td>${esc(v.account)}</td></tr></table><p class="para">In view of the outstanding lending relationship, we request you not to transfer or change the pension disbursement arrangement without obtaining a No Objection Certificate from our bank, subject to applicable rules and directions. ${esc(v.request)}</p><p class="para">Your cooperation in this regard is requested.</p><p class="para">Yours faithfully,</p><div class="sign"><span>Branch Manager<br>${esc(v.branch)}</span><span>${esc(v.signatory||"Authorised Signatory")}</span></div>`}
-let intro=current==="atm"?`An inspection of the ATM located at <b>${esc(v.atmLocation)}</b> was carried out on <b>${readableDate(v.inspectionDate)}</b>.` : current==="loan"?`An inspection of the loan borrower / business of <b>${esc(v.borrower)}</b> was carried out on <b>${readableDate(v.inspectionDate)}</b>.`:`An Enhanced Due Diligence review in respect of <b>${esc(v.customer)}</b> was undertaken on <b>${readableDate(v.reviewDate)}</b>.`;
+
+function showPDFPreview(html,title){
+let old=document.getElementById("pdfPreview");
+if(old)old.remove();
+
+const wrap=document.createElement("div");
+wrap.id="pdfPreview";
+wrap.className="pdf-preview";
+wrap.innerHTML=`<div class="pdf-toolbar">
+<button type="button" class="pdf-close" id="pdfClose">Close</button>
+<strong>${esc(title)}</strong>
+<button type="button" class="pdf-print" id="pdfPrint">Print / Save PDF</button>
+</div>
+<iframe title="PDF document preview" id="pdfFrame"></iframe>
+<p class="pdf-help">On iPhone, tap Print / Save PDF. In the iOS print screen, open the preview and use Share → Save to Files or another app.</p>`;
+
+document.body.appendChild(wrap);
+const frame=wrap.querySelector("#pdfFrame");
+frame.srcdoc=html;
+
+wrap.querySelector("#pdfClose").onclick=()=>wrap.remove();
+
+wrap.querySelector("#pdfPrint").onclick=()=>{
+try{
+frame.contentWindow.focus();
+frame.contentWindow.print()
+}catch(e){
+toast("Printing is unavailable in this browser. Try Safari.")
+}
+}
+}
+
+function professional(sc,v,rows){
+if(current==="pension"){
+let amt=Number(v.loanAmount||0).toLocaleString("en-IN");
+return `<h1>REQUEST REGARDING PENSION DISBURSEMENT</h1>
+<p class="muted">Date: ${readableDate(v.date)}</p>
+<p class="para">To,<br>${esc(v.authority)}<br><br>
+<b>Subject: Request not to transfer pension disbursement without obtaining No Objection Certificate from the lending bank</b></p>
+<p class="para">Sir/Madam,</p>
+<p class="para">This is to inform you that our branch, <b>${esc(v.branch)}</b>, has sanctioned a loan facility of <b>₹${esc(amt)}</b> to the pensioner, <b>${esc(v.pensioner)}</b>${v.ppo?`, PPO reference ${esc(v.ppo)}`:""}. The facility details are mentioned below.</p>
+<table>
+<tr><th>Pensioner name</th><td>${esc(v.pensioner)}</td></tr>
+<tr><th>PPO reference</th><td>${esc(v.ppo)}</td></tr>
+<tr><th>Loan facility</th><td>${esc(v.loanType)}</td></tr>
+<tr><th>Loan amount</th><td>₹${esc(amt)}</td></tr>
+<tr><th>Loan account reference</th><td>${esc(v.account)}</td></tr>
+</table>
+<p class="para">In view of the outstanding lending relationship, we request you not to transfer or change the pension disbursement arrangement without obtaining a No Objection Certificate from our bank, subject to applicable rules and directions. ${esc(v.request)}</p>
+<p class="para">Your cooperation in this regard is requested.</p>
+<p class="para">Yours faithfully,</p>
+<div class="sign"><span>Branch Manager<br>${esc(v.branch)}</span><span>${esc(v.signatory||"Authorised Signatory")}</span></div>`
+}
+
+let intro=current==="atm"
+?`An inspection of the ATM located at <b>${esc(v.atmLocation)}</b> was carried out on <b>${readableDate(v.inspectionDate)}</b>.`
+:current==="loan"
+?`An inspection of the loan borrower / business of <b>${esc(v.borrower)}</b> was carried out on <b>${readableDate(v.inspectionDate)}</b>.`
+:`An Enhanced Due Diligence review in respect of <b>${esc(v.customer)}</b> was undertaken on <b>${readableDate(v.reviewDate)}</b>.`;
+
 let obs=current==="atm"?v.observations:current==="loan"?v.observations:v.conclusion;
-return `<h1>${esc(sc.title).toUpperCase()}</h1><p class="subhead">Date: ${readableDate(v.inspectionDate||v.reviewDate)}</p><p class="para">${intro}</p><p class="para">${current==="atm"?"The physical condition and availability of facilities were reviewed.":current==="loan"?"The business activity, operational status and available security-related information were reviewed.":"The customer profile, expected activity and observed transaction pattern were reviewed based on the information recorded."}</p><h3>Observations and findings</h3><p class="para">${esc(obs).replace(/\n/g,"<br>")}</p>${v.recommendation||v.action?`<h3>Recommendation / action required</h3><p class="para">${esc(v.recommendation||v.action)}</p>`:""}<h3>Inspection / review details</h3><table>${rows}</table><div class="sign"><span>Prepared by: ____________________</span><span>Verified by: ____________________</span></div>`}
-function toast(t){let el=$("#toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
+
+return `<h1>${esc(sc.title).toUpperCase()}</h1>
+<p class="subhead">Date: ${readableDate(v.inspectionDate||v.reviewDate)}</p>
+<p class="para">${intro}</p>
+<p class="para">${current==="atm"?"The physical condition and availability of facilities were reviewed.":current==="loan"?"The business activity, operational status and available security-related information were reviewed.":"The customer profile, expected activity and observed transaction pattern were reviewed based on the information recorded."}</p>
+<h3>Observations and findings</h3>
+<p class="para">${esc(obs).replace(/\n/g,"<br>")}</p>
+${v.recommendation||v.action?`<h3>Recommendation / action required</h3><p class="para">${esc(v.recommendation||v.action)}</p>`:""}
+<h3>Inspection / review details</h3>
+<table>${rows}</table>
+<div class="sign"><span>Prepared by: ____________________</span><span>Verified by: ____________________</span></div>`
+}
+
+function toast(t){
+let el=$("#toast");
+el.textContent=t;
+el.classList.add("show");
+setTimeout(()=>el.classList.remove("show"),2600)
+}
+
 document.querySelectorAll(".template").forEach(b=>b.onclick=()=>openForm(b.dataset.form));
-$("#close").onclick=()=>{$("#editor").classList.remove("open");$("#editor").setAttribute("aria-hidden","true")};
-$("#saveDraft").onclick=saveDraft;$("#makeQuestionnaire").onclick=()=>buildPDF("questionnaire");$("#makeReport").onclick=()=>buildPDF("report");
-$("#clearDrafts").onclick=()=>{if(confirm("Delete all drafts saved in this browser?")){localStorage.removeItem("bwaDrafts");renderDrafts()}};
-if("serviceWorker"in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+$("#close").onclick=()=>{
+$("#editor").classList.remove("open");
+$("#editor").setAttribute("aria-hidden","true")
+};
+
+$("#saveDraft").onclick=saveDraft;
+$("#makeQuestionnaire").onclick=()=>buildPDF("questionnaire");
+$("#makeReport").onclick=()=>buildPDF("report");
+
+function reportTitle(key,values){
+const candidates={
+atm:["atmLocation"],
+loan:["borrower"],
+edd:["customer"],
+pension:["pensioner"]
+};
+return (candidates[key]||[]).map(k=>values[k]).find(Boolean)||schemas[key].title
+}
+
+function saveCompletedReport(){
+const values=collect(),sc=schemas[current];
+const missing=sc.fields.filter(f=>f[3]&&!values[f[0]]);
+if(missing.length){
+toast("Complete required fields before saving the report");
+return
+}
+
+let reports=JSON.parse(localStorage.getItem("bwaReports")||"[]");
+const record={
+id:currentReportId||Date.now(),
+key:current,
+title:sc.title,
+subject:reportTitle(current,values),
+savedAt:new Date().toISOString(),
+values
+};
+
+if(currentReportId){
+const idx=reports.findIndex(r=>String(r.id)===String(currentReportId));
+if(idx>=0)reports[idx]=record;
+else reports.unshift(record)
+}else{
+reports.unshift(record)
+}
+
+localStorage.setItem("bwaReports",JSON.stringify(reports.slice(0,300)));
+currentReportId=record.id;
+renderSavedReports();
+toast("Report saved on this device")
+}
+
+function renderSavedReports(filter=""){
+const reports=JSON.parse(localStorage.getItem("bwaReports")||"[]");
+$("#reportCount").textContent=String(reports.length).padStart(2,"0")+" REPORTS";
+const q=filter.toLowerCase();
+
+const shown=reports.filter(r=>
+(r.title+" "+r.subject+" "+Object.values(r.values).join(" ")).toLowerCase().includes(q)
+);
+
+$("#savedReports").innerHTML=shown.length
+?shown.map(r=>`<div class="saved-report">
+<div class="saved-info"><b>${esc(r.subject)}</b><small>${esc(r.title)} · ${new Date(r.savedAt).toLocaleString("en-IN")}</small></div>
+<div class="saved-actions">
+<button class="linkbtn" data-edit-report="${r.id}">Open / Edit</button>
+<button class="linkbtn danger" data-delete-report="${r.id}">Delete</button>
+</div></div>`).join("")
+:'<div class="empty">'+(reports.length?'No matching reports found.':'No saved reports yet. Save a completed form to see it here.')+'</div>';
+
+$("#savedReports").querySelectorAll("[data-edit-report]").forEach(b=>
+b.onclick=()=>openSavedReport(b.dataset.editReport)
+);
+
+$("#savedReports").querySelectorAll("[data-delete-report]").forEach(b=>
+b.onclick=()=>deleteSavedReport(b.dataset.deleteReport)
+)
+}
+
+function openSavedReport(id){
+const reports=JSON.parse(localStorage.getItem("bwaReports")||"[]");
+const record=reports.find(r=>String(r.id)===String(id));
+if(!record)return;
+
+openForm(record.key);
+Object.entries(record.values).forEach(([k,v])=>{
+const el=$("#"+k);
+if(el)el.value=v
+});
+currentReportId=record.id;
+updateProgress();
+toast("Saved report opened. Make changes and save again.")
+}
+
+let currentReportId=null;
+
+function deleteSavedReport(id){
+if(!confirm("Delete this saved report from this device?"))return;
+const reports=JSON.parse(localStorage.getItem("bwaReports")||"[]").filter(r=>String(r.id)!==String(id));
+localStorage.setItem("bwaReports",JSON.stringify(reports));
+renderSavedReports($("#reportSearch").value)
+}
+
+$("#saveReport").onclick=saveCompletedReport;
+$("#reportSearch").addEventListener("input",e=>renderSavedReports(e.target.value));
+
+$("#clearDrafts").onclick=()=>{
+if(confirm("Delete all drafts saved in this browser?")){
+localStorage.removeItem("bwaDrafts");
+renderDrafts()
+}
+};
+
+if("serviceWorker"in navigator && location.protocol.startsWith("http")){
+navigator.serviceWorker.register("./sw.js").catch(()=>{})
+}
+
 renderDrafts();
+renderSavedReports();
