@@ -67,6 +67,53 @@
     </button>
   </div>
 
+
+  <!-- VERSION 1.6 - CANARA BANK RATE READY RECKONER -->
+  <section class="sectionhead rate-section-head">
+    <div>
+      <h2>Canara Bank Rate Ready Reckoner</h2>
+      <p>Loan interest rates and term deposit rates</p>
+    </div>
+    <span class="count">VERSION 1.6</span>
+  </section>
+
+  <section class="rate-panel">
+    <div class="rate-panel-heading">
+      <div>
+        <h3>Loan Interest Rates</h3>
+        <p>Change RLLR to recalculate all linked rates automatically.</p>
+      </div>
+      <div class="rllr-control">
+        <label for="rllrInput">Current RLLR (%)</label>
+        <input type="number" id="rllrInput" min="0" max="30" step="0.01" value="8.00">
+      </div>
+    </div>
+    <p class="rate-note">Only RLLR is editable for loan calculations. Product spreads are built into this ready reckoner.</p>
+    <div id="loanRateTables"></div>
+  </section>
+
+  <section class="rate-panel deposit-panel">
+    <div class="rate-panel-heading">
+      <div>
+        <h3>Term Deposit Interest Rates</h3>
+        <p>Domestic, NRE and NRO term deposits</p>
+      </div>
+      <button type="button" class="primary rate-add" id="addDepositRow">Add tenure</button>
+    </div>
+    <p class="rate-note">Enter the latest applicable rates manually. Callable and non-callable rates are maintained separately.</p>
+    <div class="deposit-table-wrap">
+      <table class="deposit-table">
+        <thead><tr><th>Deposit type</th><th>Tenure</th><th>Callable (%)</th><th>Non-callable (%)</th><th></th></tr></thead>
+        <tbody id="depositRateRows"></tbody>
+      </table>
+    </div>
+    <div class="deposit-actions">
+      <button type="button" class="primary" id="saveDepositRates">Save deposit rates</button>
+      <button type="button" class="secondary" id="resetDepositRates">Reset table</button>
+    </div>
+    <p class="hint">Deposit rates are saved only in this browser on this device. Verify the latest official circular before relying on any rate.</p>
+  </section>
+
   <section class="sectionhead">
     <div>
       <h2>Saved Reports</h2>
