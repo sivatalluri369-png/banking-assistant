@@ -469,6 +469,171 @@ document.addEventListener("click",event=>{
     setTimeout(populateSmartTargets,50);
   }
 });
+// ==========================================
+// VERSION 1.3 - BANKING LANGUAGE INTELLIGENCE
+// ==========================================
+
+function bankingPhraseImprove(input){
+  const rules=[
+    [/ATM is very dusty|ATM very dusty|ATM is dusty/gi,
+      "The ATM premises were found to be dusty and inadequately maintained."],
+
+    [/ATM is very dirty|ATM very dirty|ATM dirty/gi,
+      "The ATM premises were found to be unclean and inadequately maintained."],
+
+    [/door is not opening properly|door not opening properly|door not opening/gi,
+      "The ATM entrance door was not functioning properly."],
+
+    [/no lights|lights not working|lighting not working/gi,
+      "The lighting arrangements were not operational."],
+
+    [/AC is not working|AC not working|air conditioner not working/gi,
+      "The air-conditioning system was not operational."],
+
+    [/ATM AC not working/gi,
+      "The air-conditioning system at the ATM premises was not operational."],
+
+    [/customer not responding|borrower not responding/gi,
+      "The customer / borrower has not responded to the communication made by the branch."],
+
+    [/documents not submitted|documents not given/gi,
+      "The requisite documents have not been submitted to the branch."],
+
+    [/stock not available|stock unavailable/gi,
+      "The required stock was not available at the time of inspection."],
+
+    [/business not running|unit not functioning/gi,
+      "The business unit was not operational at the time of inspection."],
+
+    [/business is closed|unit is closed/gi,
+      "The business unit was found closed at the time of inspection."],
+
+    [/insurance expired|insurance not renewed/gi,
+      "The insurance policy had expired and renewal details were not available."],
+
+    [/loan overdue|EMI overdue|instalment overdue/gi,
+      "The loan account was reported to have overdue instalments."],
+
+    [/repayment not regular|repayments not regular/gi,
+      "Repayment conduct was observed to be irregular."],
+
+    [/security documents pending|documents pending/gi,
+      "The required security documents are pending submission / completion."],
+
+    [/borrower shifted|business shifted/gi,
+      "The borrower / business was reported to have shifted from the recorded location."]
+  ];
+
+  let result=input;
+
+  rules.forEach(([pattern,replacement])=>{
+    result=result.replace(pattern,replacement);
+  });
+
+  return result;
+}
+
+function runManualImprovement(){
+  const input=$("#roughNotes").value.trim();
+  const style=$("#writingStyle").value;
+
+  if(!input){
+    toast("Please enter your rough observations first.");
+    return;
+  }
+
+  let lines=input.split(/\n+/).filter(x=>x.trim());
+
+  let improved=lines.map(line=>{
+    let text=bankingPhraseImprove(line.trim());
+
+    text=text.charAt(0).toUpperCase()+text.slice(1);
+
+    if(!/[.!?]$/.test(text)){
+      text+=".";
+    }
+
+    return text;
+  });
+
+  let result=improved.join("\n\n");
+
+  if(style==="concise"){
+    result=result.replace(/\s+/g," ").trim();
+  }
+
+  if(style==="professional"){
+    result="During the inspection / review, the following observations were recorded:\n\n"+result;
+  }
+
+  if(style==="detailed"){
+    result="The inspection / review revealed the following points, which require attention:\n\n"+result;
+  }
+
+  if(style==="audit"){
+    result="AUDIT / INSPECTION OBSERVATION:\n\n"+result+
+      "\n\nCorrective action: The concerned officials / service provider may be advised to examine the above observations and take appropriate corrective action, wherever applicable.";
+  }
+
+  $("#smartResult").value=result;
+  toast("Banking language improvement completed. Please verify the facts.");
+}
+
+function prepareBankingPrompt(){
+  const notes=$("#roughNotes").value.trim();
+  const target=$("#smartTarget").value;
+  const style=$("#writingStyle").value;
+
+  if(!notes){
+    toast("Please enter your rough observations first.");
+    return;
+  }
+
+  const field=schemas[current].fields.find(f=>f[0]===target);
+  const fieldName=field?field[1]:"Professional report";
+
+  const styleNames={
+    concise:"Concise and direct",
+    professional:"Formal professional banking language",
+    detailed:"Detailed explanatory banking language",
+    audit:"Strict audit observation language"
+  };
+
+  const prompt=
+`Act as an experienced Indian banking report-writing specialist.
+
+Rewrite the following rough observations into professional banking language.
+
+Report type: ${schemas[current].title}
+Report section: ${fieldName}
+Preferred writing style: ${styleNames[style]||styleNames.professional}
+
+Rough observations:
+${notes}
+
+IMPORTANT INSTRUCTIONS:
+1. Correct grammar, spelling and sentence construction.
+2. Use appropriate Indian banking terminology.
+3. Maintain the selected writing style.
+4. Preserve the original facts and meaning.
+5. Do not invent dates, amounts, transactions, deficiencies or findings.
+6. Do not assume negligence, fraud, irregularity or non-compliance unless explicitly stated.
+7. Do not add corrective actions unless supported by the input.
+8. If any information is unclear, retain its original meaning.
+9. Return only the improved report text.
+
+This is dummy information for testing.`;
+
+  $("#smartResult").value=prompt;
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(prompt)
+      .then(()=>toast("AI prompt copied. Paste it into ChatGPT."))
+      .catch(()=>toast("Prompt prepared. Copy it manually."));
+  }else{
+    toast("Prompt prepared. Copy it manually.");
+  }
+}
 
 // Smart writer buttons
 $("#manualImprove").addEventListener("click",runManualImprovement);
