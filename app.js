@@ -20,6 +20,8 @@ current=key;
 currentReportId=null;
 const sc=schemas[key];
 currentValues={};
+  inspectionPhotos=[];
+renderPhotoPreviews();
 $("#formTitle").textContent=sc.title;
 $("#fields").innerHTML=`<h3 class="groupTitle">${sc.intro}</h3>`+sc.fields.map(f=>fieldHTML(f)).join("");
 $("#editor").classList.add("open");
@@ -253,7 +255,8 @@ key:current,
 title:sc.title,
 subject:reportTitle(current,values),
 savedAt:new Date().toISOString(),
-values
+values,
+photos:inspectionPhotos
 };
 
 if(currentReportId){
