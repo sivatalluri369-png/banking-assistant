@@ -182,3 +182,64 @@ footer{text-align:center;color:#93a0ac;font-size:10px;margin-top:35px}
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
+
+
+/* ==========================================
+   VERSION 1.6 - CANARA RATE READY RECKONER
+========================================== */
+.rate-section-head{margin-top:30px}
+.rate-panel{
+  background:#fff;
+  border:1px solid #dce5ec;
+  border-radius:14px;
+  padding:16px;
+  margin:12px 0 18px;
+}
+.rate-panel-heading{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:10px;
+}
+.rate-panel-heading h3{font-size:16px;margin:0 0 5px;color:#173b58}
+.rate-panel-heading p{font-size:11px;color:#788797;line-height:1.5;margin:0}
+.rllr-control{min-width:115px}
+.rllr-control label{display:block;font-size:10px;font-weight:bold;color:#52697d;margin-bottom:5px}
+.rllr-control input{width:100%;padding:10px;border:1px solid #cbd8e2;border-radius:8px;font-weight:bold}
+.rate-note{font-size:11px;color:#647789;line-height:1.5;background:#f3f7fa;padding:9px 10px;border-radius:8px;margin:12px 0}
+.rate-table-block{margin-top:18px}
+.rate-table-block h4{font-size:13px;color:#244e6c;margin:0 0 8px}
+.rate-table-wrap,.deposit-table-wrap{width:100%;overflow-x:auto}
+.loan-rate-table,.deposit-table{width:100%;border-collapse:collapse;min-width:470px}
+.loan-rate-table th,.loan-rate-table td,.deposit-table th,.deposit-table td{
+  border:1px solid #dce4eb;
+  padding:9px 8px;
+  text-align:center;
+  font-size:11px;
+  white-space:nowrap;
+}
+.loan-rate-table thead th,.deposit-table thead th{background:#edf3f7;color:#294b65}
+.loan-rate-table tbody th{text-align:left;background:#f8fafc;color:#344e63}
+.loan-rate-table td{font-weight:bold;color:#1d5d48}
+.deposit-panel{margin-top:18px}
+.rate-add{padding:10px 12px;font-size:11px;white-space:nowrap}
+.deposit-table{min-width:650px}
+.deposit-table td input,.deposit-table td select{
+  width:100%;
+  min-width:95px;
+  padding:8px 6px;
+  border:1px solid #d7e0e7;
+  border-radius:7px;
+  background:white;
+  font-size:11px;
+}
+.deposit-table td select{min-width:125px}
+.deposit-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.deposit-actions button{padding:11px 13px;font-size:11px}
+@media(max-width:520px){
+  .rate-panel{padding:12px}
+  .rate-panel-heading{flex-direction:column}
+  .rllr-control{width:100%;max-width:150px}
+}
+
