@@ -784,3 +784,133 @@ $("#phraseSearch").addEventListener("input",renderBankingPhrases);
 $("#insertSelectedPhrases").addEventListener("click",insertSelectedBankingPhrases);
 
 renderBankingPhrases();
+// ==========================================
+// VERSION 1.5 - INSPECTION PHOTO MANAGEMENT
+// ==========================================
+
+let inspectionPhotos = [];
+
+function renderPhotoPreviews(){
+  const box=$("#photoPreview");
+  if(!box)return;
+
+  if(!inspectionPhotos.length){
+    box.innerHTML='<p class="hint">No photographs uploaded yet.</p>';
+    return;
+  }
+
+  box.innerHTML=inspectionPhotos.map((photo,index)=>`
+    <div class="photo-card">
+      <img src="${photo.data}" alt="Inspection photograph ${index+1}">
+      <div class="photo-caption">
+        <input type="text"
+          value="${esc(photo.caption)}"
+          data-photo-caption="${index}"
+          placeholder="Enter photo caption">
+        <button type="button"
+          class="linkbtn danger"
+          data-remove-photo="${index}">Remove</button>
+      </div>
+    </div>
+  `).join("");
+
+  box.querySelectorAll("[data-photo-caption]").forEach(el=>{
+    el.addEventListener("input",()=>{
+      inspectionPhotos[Number(el.dataset.photoCaption)].caption=el.value;
+    });
+  });
+
+  box.querySelectorAll("[data-remove-photo]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      inspectionPhotos.splice(Number(btn.dataset.removePhoto),1);
+      renderPhotoPreviews();
+      toast("Photograph removed.");
+    });
+  });
+}
+
+function resizeInspectionPhoto(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+
+    reader.onload=()=>{
+      const img=new Image();
+
+      img.onload=()=>{
+        const maxSide=1200;
+        const scale=Math.min(1,maxSide/Math.max(img.width,img.height));
+
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.round(img.width*scale);
+        canvas.height=Math.round(img.height*scale);
+
+        const ctx=canvas.getContext("2d");
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+        resolve(canvas.toDataURL("image/jpeg",0.72));
+      };
+
+      img.onerror=()=>reject(new Error("Unable to read image."));
+      img.src=reader.result;
+    };
+
+    reader.onerror=()=>reject(new Error("Unable to load file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleInspectionPhotos(event){
+  const files=Array.from(event.target.files||[]);
+  const remaining=5-inspectionPhotos.length;
+
+  if(files.length>remaining){
+    toast("Maximum five photographs are allowed. Only the available slots will be used.");
+  }
+
+  const selected=files.slice(0,remaining);
+
+  for(const file of selected){
+    if(!file.type.startsWith("image/")){
+      toast("Please select image files only.");
+      continue;
+    }
+
+    try{
+      const data=await resizeInspectionPhoto(file);
+
+      inspectionPhotos.push({
+        data,
+        caption:"Photograph "+(inspectionPhotos.length+1)
+      });
+
+      renderPhotoPreviews();
+
+    }catch(error){
+      toast("Unable to process one of the photographs.");
+    }
+  }
+
+  event.target.value="";
+}
+
+function buildPhotoHTML(){
+  if(!inspectionPhotos.length)return "";
+
+  const images=inspectionPhotos.map((photo,index)=>`
+    <div class="report-photo">
+      <img src="${photo.data}" alt="Inspection photograph ${index+1}">
+      <p>Photograph ${index+1}: ${esc(photo.caption||"Inspection photograph")}</p>
+    </div>
+  `).join("");
+
+  return `
+    <div class="photo-report-section">
+      <h2>Inspection Photographs</h2>
+      <div class="report-photo-grid">${images}</div>
+    </div>
+  `;
+}
+
+$("#photoUpload").addEventListener("change",handleInspectionPhotos);
+
+renderPhotoPreviews();
