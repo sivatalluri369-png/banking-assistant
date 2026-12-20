@@ -1,4 +1,4 @@
-const CACHE_NAME = "bwa-v1-5";
+const CACHE_NAME = "bwa-v1-6";
 
 const FILES_TO_CACHE = [
   "./",
