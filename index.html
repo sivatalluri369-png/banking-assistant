@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b46"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Banking Assistant">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg">
+<title>Banking Work Assistant</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div class="brandmark">₹</div><div><div class="eyebrow">PERSONAL PRODUCTIVITY TOOL</div><h1>Banking Work Assistant</h1><p>Forms, reports & letters — on your iPhone</p></div></header>
+<main>
+<section class="welcome"><div><span class="pill">EDITION 1.0 · OFFLINE-READY</span><h2>Your branch work, organised.</h2><p>Choose a template, complete the questionnaire and create a shareable PDF.</p></div></section>
+<section class="notice"><strong>Privacy reminder</strong><span>Prototype uses this device's browser storage. Use dummy data only. Do not enter real customer or bank-confidential information unless your bank has approved the app and its storage arrangements.</span></section>
+<section class="sectionhead"><div><h2>Choose a workspace</h2><p>Four ready-to-use templates</p></div><span class="count">04 TEMPLATES</span></section>
+<div class="templates">
+<button class="template" data-form="atm"><span class="tile blue">▦</span><span><b>ATM Inspection</b><small>Site condition, facilities, security</small></span><i>›</i></button>
+<button class="template" data-form="loan"><span class="tile green">▤</span><span><b>Loan Inspection</b><small>Borrower, business, stock, security</small></span><i>›</i></button>
+<button class="template" data-form="edd"><span class="tile amber">◈</span><span><b>EDD Report</b><small>Customer profile and risk observations</small></span><i>›</i></button>
+<button class="template" data-form="pension"><span class="tile violet">▧</span><span><b>Pension Letter</b><small>Request to pension disbursing authority</small></span><i>›</i></button>
+</div>
+<section class="sectionhead"><div><h2>Recent drafts</h2><p>Saved only in this browser on this device</p></div><button class="linkbtn" id="clearDrafts">Clear</button></section>
+<div id="drafts" class="drafts"><div class="empty">No saved drafts yet. Start with a template above.</div></div>
+<footer>Banking Work Assistant · Personal prototype · Not an official bank application</footer>
+</main>
+<div class="modal" id="editor" aria-hidden="true"><div class="sheet">
+<div class="sheethead"><button class="back" id="close">←</button><div><div class="eyebrow">FORM BUILDER</div><h2 id="formTitle">Inspection</h2></div><span class="pill">DRAFT</span></div>
+<div class="progress"><span id="progressBar"></span></div>
+<form id="workForm"><div id="fields"></div><div class="formactions"><button type="button" class="secondary" id="saveDraft">Save draft</button><button type="button" class="primary" id="makeQuestionnaire">Questionnaire PDF</button><button type="button" class="primary dark" id="makeReport">Professional PDF</button></div></form>
+<p class="hint">PDF creation opens your iPhone print/share options. Choose Save to Files to keep a copy.</p>
+</div></div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body></html>
