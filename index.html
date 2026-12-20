@@ -106,6 +106,32 @@
     <div class="progress"><span id="progressBar"></span></div>
     <form id="workForm">
       <div id="fields"></div>
+      <!-- VERSION 1.5 PHOTO ATTACHMENTS -->
+
+<section class="photo-section">
+  <div class="smart-heading">
+    <span class="smart-icon">📷</span>
+    <div>
+      <h3>Inspection Photographs</h3>
+      <p>Upload photographs to attach to your report.</p>
+    </div>
+  </div>
+
+  <label for="photoUpload">Select photographs (maximum 5)</label>
+
+  <input
+    type="file"
+    id="photoUpload"
+    accept="image/*"
+    multiple
+  >
+
+  <p class="hint">You can select up to five photographs. Images will be resized for PDF and local storage.</p>
+
+  <div id="photoPreview" class="photo-preview">
+    <p class="hint">No photographs uploaded yet.</p>
+  </div>
+</section>
       <section class="smart-writer">
   <div class="smart-heading">
     <span class="smart-icon">✍</span>
