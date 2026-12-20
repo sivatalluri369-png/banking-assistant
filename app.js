@@ -133,6 +133,7 @@ th{width:32%;background:#f0f4f7;color:#263f55}
 </style></head><body>
 <header><div class="brand">BANKING WORK ASSISTANT · PERSONAL DRAFT</div></header>
 ${content}
+${buildPhotoHTML()}
 <div class="disclaimer">Draft generated from information entered by the user. Verify all details and obtain required approvals before official use. This prototype is not an official bank system.</div>
 </body></html>`;
 
@@ -311,6 +312,8 @@ const el=$("#"+k);
 if(el)el.value=v
 });
 currentReportId=record.id;
+inspectionPhotos=record.photos||[];
+renderPhotoPreviews();
 updateProgress();
 toast("Saved report opened. Make changes and save again.")
 }
