@@ -337,3 +337,140 @@ navigator.serviceWorker.register("./sw.js").catch(()=>{})
 
 renderDrafts();
 renderSavedReports();
+// ==========================================
+// VERSION 1.2 - SMART REPORT WRITER
+// ==========================================
+
+function populateSmartTargets(){
+  const select=$("#smartTarget");
+  if(!select)return;
+
+  const fields=schemas[current].fields.filter(f=>f[2]==="textarea");
+
+  select.innerHTML='<option value="">Choose a report field</option>'+
+    fields.map(f=>`<option value="${f[0]}">${esc(f[1])}</option>`).join("");
+
+  if(fields.length)select.value=fields[0][0];
+}
+
+function improveBankingText(input){
+  if(!input.trim())return "";
+
+  let text=input
+    .replace(/\r/g,"")
+    .replace(/[ \t]+/g," ")
+    .replace(/[ \t]*\n[ \t]*/g,"\n")
+    .trim();
+
+  const lines=text.split("\n").filter(line=>line.trim());
+
+  return lines.map(line=>{
+    let sentence=line.trim();
+    sentence=sentence.charAt(0).toUpperCase()+sentence.slice(1);
+
+    if(!/[.!?]$/.test(sentence)){
+      sentence+=".";
+    }
+
+    return sentence;
+  }).join("\n\n");
+}
+
+function prepareBankingPrompt(){
+  const notes=$("#roughNotes").value.trim();
+  const target=$("#smartTarget").value;
+
+  if(!notes){
+    toast("Please enter your rough observations first.");
+    return;
+  }
+
+  const field=schemas[current].fields.find(f=>f[0]===target);
+  const fieldName=field?field[1]:"Professional report";
+
+  const prompt=
+`Act as an experienced Indian banking report-writing assistant.
+
+Rewrite the following rough observations into clear, formal and professional banking language.
+
+Report type: ${schemas[current].title}
+Intended section: ${fieldName}
+
+Rough observations:
+${notes}
+
+Instructions:
+1. Use professional Indian banking terminology.
+2. Correct grammar, spelling and sentence structure.
+3. Maintain a neutral, factual and objective tone.
+4. Do not invent facts, dates, amounts, findings or actions.
+5. Do not assume any deficiency or compliance status that is not stated.
+6. Preserve the original meaning.
+7. Return only the improved report text.
+8. If information is unclear, retain the original meaning rather than guessing.
+
+This is dummy information for a prototype.`;
+
+  $("#smartResult").value=prompt;
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(prompt)
+      .then(()=>toast("AI prompt copied. Paste it into ChatGPT."))
+      .catch(()=>toast("Prompt prepared below. Copy it manually."));
+  }else{
+    toast("Prompt prepared below. Copy it manually.");
+  }
+}
+
+function insertSmartText(){
+  const target=$("#smartTarget").value;
+  const result=$("#smartResult").value.trim();
+
+  if(!target){
+    toast("Please select a report field.");
+    return;
+  }
+
+  if(!result){
+    toast("Please enter the improved report text.");
+    return;
+  }
+
+  const field=$("#"+target);
+
+  if(!field){
+    toast("Selected report field was not found.");
+    return;
+  }
+
+  field.value=result;
+  field.dispatchEvent(new Event("input",{bubbles:true}));
+  field.dispatchEvent(new Event("change",{bubbles:true}));
+
+  updateProgress();
+  toast("Text inserted into your report.");
+}
+
+function runManualImprovement(){
+  const notes=$("#roughNotes").value;
+  if(!notes.trim()){
+    toast("Please enter your rough observations first.");
+    return;
+  }
+
+  $("#smartResult").value=improveBankingText(notes);
+  toast("Text improved. Please review before inserting.");
+}
+
+// Populate the destination list whenever a report form is opened.
+document.addEventListener("click",event=>{
+  if(event.target.closest(".template") ||
+     event.target.closest("[data-edit-report]")){
+    setTimeout(populateSmartTargets,50);
+  }
+});
+
+// Smart writer buttons
+$("#manualImprove").addEventListener("click",runManualImprovement);
+$("#prepareAIPrompt").addEventListener("click",prepareBankingPrompt);
+$("#insertSmartText").addEventListener("click",insertSmartText);
