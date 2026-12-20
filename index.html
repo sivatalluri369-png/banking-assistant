@@ -106,6 +106,34 @@
     <div class="progress"><span id="progressBar"></span></div>
     <form id="workForm">
       <div id="fields"></div>
+      <section class="smart-writer">
+  <div class="smart-heading">
+    <span class="smart-icon">✍</span>
+    <div>
+      <h3>Smart Report Writer</h3>
+      <p>Convert rough observations into professional banking language.</p>
+    </div>
+  </div>
+
+  <label for="roughNotes">Enter your rough observations</label>
+  <textarea id="roughNotes" placeholder="Example: ATM is dusty. Door is not opening. Lights are not working."></textarea>
+
+  <label for="smartTarget">Insert improved text into</label>
+  <select id="smartTarget">
+    <option value="">Choose a report field</option>
+  </select>
+
+  <div class="smart-buttons">
+    <button type="button" class="secondary" id="manualImprove">Improve manually</button>
+    <button type="button" class="primary" id="prepareAIPrompt">Prepare AI prompt</button>
+  </div>
+
+  <label for="smartResult">Improved report text</label>
+  <textarea id="smartResult" placeholder="Your improved report will appear here. You can also paste your ChatGPT response here."></textarea>
+
+  <button type="button" class="primary dark" id="insertSmartText">Insert into selected field</button>
+  <p class="hint">Always review the generated wording and verify facts before using it in an official report.</p>
+</section>
       <div class="formactions">
         <button type="button" class="secondary" id="saveDraft">Save draft</button>
         <button type="button" class="primary" id="saveReport">Save completed report</button>
