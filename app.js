@@ -920,3 +920,193 @@ function buildPhotoHTML(){
 $("#photoUpload").addEventListener("change",handleInspectionPhotos);
 
 renderPhotoPreviews();
+
+
+// ==========================================
+// VERSION 1.6 - CANARA BANK RATE READY RECKONER
+// ==========================================
+
+const RATE_STORAGE_KEY = "bwaCanaraRatesV16";
+const DEFAULT_RLLR = 8.00;
+
+const loanRateMaster = {
+  housing: {
+    title: "Housing Loan",
+    columns: ["Up to ₹50 lakh", "Above ₹50–100 lakh", "Above ₹100–250 lakh", "Above ₹250 lakh"],
+    rows: [
+      {name:"PRIME", spreads:[-0.70,-0.75,-0.80,-0.80]},
+      {name:"CRG 1", spreads:[-0.70,-0.75,-0.80,-0.80]},
+      {name:"CRG 2", spreads:[-0.30,-0.35,-0.40,-0.40]},
+      {name:"CRG 3", spreads:[0.50,0.50,0.50,0.40]},
+      {name:"CRG 4", spreads:[2.00,1.90,1.80,1.70]}
+    ]
+  },
+  fourWheeler: {
+    title: "Vehicle Loan – 4 Wheeler",
+    columns: ["Up to ₹15 lakh", "Above ₹15 lakh"],
+    rows: [
+      {name:"PRIME", spreads:[-0.05,-0.45]},
+      {name:"CRG 1", spreads:[0.05,-0.35]},
+      {name:"CRG 2", spreads:[0.30,-0.10]},
+      {name:"CRG 3", spreads:[0.70,0.30]},
+      {name:"CRG 4", spreads:[2.70,2.30]}
+    ]
+  },
+  twoWheeler: {
+    title: "Vehicle Loan – 2 Wheeler",
+    columns: ["Women", "Others"],
+    rows: [
+      {name:"CRG 1", spreads:[2.10,2.15]},
+      {name:"CRG 2", spreads:[2.25,2.30]},
+      {name:"CRG 3", spreads:[5.25,5.30]},
+      {name:"CRG 4", spreads:[7.00,7.00]}
+    ]
+  },
+  budget: {
+    title: "Canara Budget – Personal Loan",
+    columns: ["CRG 1", "CRG 2", "CRG 3", "CRG 4"],
+    rows: [
+      {name:"Prime – Salary", spreads:[1.70,2.70,2.70,6.70]},
+      {name:"Prime – Non-salary", spreads:[2.70,2.70,2.70,6.70]},
+      {name:"Delight – Salary", spreads:[2.70,2.70,2.70,null]}
+    ]
+  }
+};
+
+const fixedLoanRates = [
+  {title:"Education Loan", rows:[
+    ["Up to ₹7.50 lakh","10.00%"],
+    ["Above ₹7.50 lakh – India","9.60%"],
+    ["Above ₹7.50 lakh – Abroad","9.25%"]
+  ]},
+  {title:"Canara Pension Loan", rows:[
+    ["All eligible categories","RLLR + 2.75%"]
+  ]}
+];
+
+function getCurrentRLLR(){
+  const stored=Number(localStorage.getItem(RATE_STORAGE_KEY+"_rllr"));
+  return Number.isFinite(stored)&&stored>0?stored:DEFAULT_RLLR;
+}
+
+function formatRate(value){
+  return Number(value).toFixed(2)+"%";
+}
+
+function rateAttr(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function renderLoanRateTables(){
+  const host=$("#loanRateTables");
+  if(!host)return;
+  const rllr=getCurrentRLLR();
+  const input=$("#rllrInput");
+  if(input)input.value=rllr.toFixed(2);
+
+  let markup="";
+  Object.values(loanRateMaster).forEach(product=>{
+    markup+=`<div class="rate-table-block">
+      <h4>${esc(product.title)}</h4>
+      <div class="rate-table-wrap"><table class="loan-rate-table">
+        <thead><tr><th>Category</th>${product.columns.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead>
+        <tbody>${product.rows.map(row=>`<tr><th>${esc(row.name)}</th>${row.spreads.map(spread=>`<td>${spread===null?"Not eligible":formatRate(rllr+spread)}</td>`).join("")}</tr>`).join("")}</tbody>
+      </table></div></div>`;
+  });
+
+  markup+=fixedLoanRates.map(product=>`<div class="rate-table-block">
+    <h4>${esc(product.title)}</h4>
+    <div class="rate-table-wrap"><table class="loan-rate-table">
+      <thead><tr><th>Loan category</th><th>Interest rate</th></tr></thead>
+      <tbody>${product.rows.map(row=>{
+        const value=product.title==="Canara Pension Loan"?formatRate(rllr+2.75):row[1];
+        return `<tr><th>${esc(row[0])}</th><td>${value}</td></tr>`;
+      }).join("")}</tbody>
+    </table></div></div>`).join("");
+
+  host.innerHTML=markup;
+}
+
+if($("#rllrInput")){
+  $("#rllrInput").value=getCurrentRLLR().toFixed(2);
+  $("#rllrInput").addEventListener("change",()=>{
+    const value=Number($("#rllrInput").value);
+    if(Number.isFinite(value)&&value>0&&value<=30){
+      localStorage.setItem(RATE_STORAGE_KEY+"_rllr",String(value));
+      renderLoanRateTables();
+    }
+  });
+}
+
+const defaultDepositRows = [
+  {type:"Domestic Term",tenure:"",callable:"",nonCallable:""},
+  {type:"NRE Term",tenure:"",callable:"",nonCallable:""},
+  {type:"NRO Term",tenure:"",callable:"",nonCallable:""}
+];
+
+function getDepositRows(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(RATE_STORAGE_KEY+"_deposits")||"null");
+    return Array.isArray(saved)?saved:defaultDepositRows.map(x=>({...x}));
+  }catch(e){
+    return defaultDepositRows.map(x=>({...x}));
+  }
+}
+
+let depositRateRows=getDepositRows();
+
+function renderDepositRows(){
+  const body=$("#depositRateRows");
+  if(!body)return;
+  body.innerHTML=depositRateRows.map((row,index)=>`
+    <tr>
+      <td><select data-deposit-type="${index}">
+        <option ${row.type==="Domestic Term"?"selected":""}>Domestic Term</option>
+        <option ${row.type==="NRE Term"?"selected":""}>NRE Term</option>
+        <option ${row.type==="NRO Term"?"selected":""}>NRO Term</option>
+      </select></td>
+      <td><input type="text" data-deposit-tenure="${index}" value="${rateAttr(row.tenure)}" placeholder="e.g. 1 year"></td>
+      <td><input type="number" min="0" max="20" step="0.01" data-deposit-callable="${index}" value="${rateAttr(row.callable)}" placeholder="%"></td>
+      <td><input type="number" min="0" max="20" step="0.01" data-deposit-noncallable="${index}" value="${rateAttr(row.nonCallable)}" placeholder="%"></td>
+      <td><button type="button" class="linkbtn danger" data-delete-deposit="${index}">Remove</button></td>
+    </tr>`).join("");
+
+  body.querySelectorAll("[data-deposit-type]").forEach(el=>el.addEventListener("change",()=>{
+    depositRateRows[Number(el.dataset.depositType)].type=el.value;
+  }));
+  body.querySelectorAll("[data-deposit-tenure]").forEach(el=>el.addEventListener("input",()=>{
+    depositRateRows[Number(el.dataset.depositTenure)].tenure=el.value;
+  }));
+  body.querySelectorAll("[data-deposit-callable]").forEach(el=>el.addEventListener("input",()=>{
+    depositRateRows[Number(el.dataset.depositCallable)].callable=el.value;
+  }));
+  body.querySelectorAll("[data-deposit-noncallable]").forEach(el=>el.addEventListener("input",()=>{
+    depositRateRows[Number(el.dataset.depositNoncallable)].nonCallable=el.value;
+  }));
+  body.querySelectorAll("[data-delete-deposit]").forEach(el=>el.addEventListener("click",()=>{
+    depositRateRows.splice(Number(el.dataset.deleteDeposit),1);
+    renderDepositRows();
+  }));
+}
+
+$("#addDepositRow")?.addEventListener("click",()=>{
+  depositRateRows.push({type:"Domestic Term",tenure:"",callable:"",nonCallable:""});
+  renderDepositRows();
+});
+
+$("#saveDepositRates")?.addEventListener("click",()=>{
+  localStorage.setItem(RATE_STORAGE_KEY+"_deposits",JSON.stringify(depositRateRows));
+  toast("Deposit rates saved on this device.");
+});
+
+$("#resetDepositRates")?.addEventListener("click",()=>{
+  if(!confirm("Reset the deposit rate table? This will clear the rates saved on this device."))return;
+  depositRateRows=defaultDepositRows.map(x=>({...x}));
+  localStorage.removeItem(RATE_STORAGE_KEY+"_deposits");
+  renderDepositRows();
+  toast("Deposit rate table reset.");
+});
+
+renderLoanRateTables();
+renderDepositRows();
+
