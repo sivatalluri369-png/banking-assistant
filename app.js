@@ -639,3 +639,148 @@ This is dummy information for testing.`;
 $("#manualImprove").addEventListener("click",runManualImprovement);
 $("#prepareAIPrompt").addEventListener("click",prepareBankingPrompt);
 $("#insertSmartText").addEventListener("click",insertSmartText);
+// ==========================================
+// VERSION 1.4 - BANKING PHRASE LIBRARY
+// ==========================================
+
+const bankingPhraseLibrary = {
+
+  atm: [
+    {id:"a1",name:"ATM Cleanliness",text:"The ATM premises were found to be inadequately maintained and require immediate attention towards cleanliness."},
+    {id:"a2",name:"Door Condition",text:"The entrance door was not functioning properly and requires necessary repairs."},
+    {id:"a3",name:"Lighting",text:"The lighting arrangements inside the ATM premises were not functioning satisfactorily."},
+    {id:"a4",name:"Air Conditioning",text:"The air-conditioning system was not operational at the time of inspection."},
+    {id:"a5",name:"CCTV",text:"The CCTV surveillance system requires verification to ensure proper functioning and recording."},
+    {id:"a6",name:"Security Guard",text:"The availability of security personnel requires verification in accordance with the applicable arrangements."},
+    {id:"a7",name:"ATM Machine",text:"The ATM machine was not operational at the time of inspection."},
+    {id:"a8",name:"Notice Board",text:"The required customer information and contact details were not prominently displayed."},
+    {id:"a9",name:"Dustbins",text:"Proper waste disposal arrangements were not maintained at the ATM premises."},
+    {id:"a10",name:"General Maintenance",text:"The overall maintenance of the ATM premises requires improvement."}
+  ],
+
+  loan: [
+    {id:"l1",name:"Business Activity",text:"The business activity was observed to be operational at the time of inspection."},
+    {id:"l2",name:"Business Closed",text:"The business unit was found closed at the time of inspection. Further verification is required."},
+    {id:"l3",name:"Stock Position",text:"The stock position was physically verified to the extent possible and the observations are recorded in the inspection report."},
+    {id:"l4",name:"Stock Not Available",text:"The required stock was not available for verification at the time of inspection."},
+    {id:"l5",name:"Insurance",text:"The validity of the insurance coverage requires verification to ensure that the secured assets are adequately covered."},
+    {id:"l6",name:"Primary Security",text:"The status and condition of the primary security require verification with reference to the sanctioned facility."},
+    {id:"l7",name:"Collateral Security",text:"The collateral security details require verification with reference to the available loan documents."},
+    {id:"l8",name:"Borrower Not Available",text:"The borrower was not available at the business premises during the inspection."},
+    {id:"l9",name:"Business Shifted",text:"The business premises were found shifted from the recorded address and further verification is required."},
+    {id:"l10",name:"Documents Pending",text:"The requisite documents are pending submission and require follow-up by the branch."}
+  ],
+
+  recovery: [
+    {id:"r1",name:"Overdue Instalments",text:"The loan account has overdue instalments requiring immediate follow-up for regularisation."},
+    {id:"r2",name:"Borrower Follow-up",text:"The borrower was contacted by the branch regarding the outstanding dues."},
+    {id:"r3",name:"Borrower Not Responding",text:"The borrower has not responded to the communication made by the branch."},
+    {id:"r4",name:"Repayment Irregularity",text:"The repayment conduct of the account was observed to be irregular."},
+    {id:"r5",name:"Recovery Efforts",text:"Necessary follow-up measures may be continued to improve recovery in the account."},
+    {id:"r6",name:"Payment Commitment",text:"The borrower indicated an intention to regularise the outstanding dues. The commitment is subject to actual payment."},
+    {id:"r7",name:"Part Payment",text:"A part payment has been received and the remaining outstanding dues require further follow-up."},
+    {id:"r8",name:"Notice Follow-up",text:"The status of notices issued to the borrower requires verification and further necessary action."},
+    {id:"r9",name:"Guarantor Contact",text:"The guarantor may be contacted in accordance with applicable recovery procedures."},
+    {id:"r10",name:"Recovery Review",text:"The recovery position of the account requires periodic monitoring and appropriate follow-up."}
+  ],
+
+  audit: [
+    {id:"u1",name:"Documentation Deficiency",text:"The relevant documentation was not available for verification at the time of audit."},
+    {id:"u2",name:"Pending Documents",text:"The required documents are pending and need to be obtained and placed on record."},
+    {id:"u3",name:"Record Maintenance",text:"The records require proper updating and maintenance to ensure completeness and accuracy."},
+    {id:"u4",name:"Reconciliation",text:"The reconciliation of the relevant entries requires completion and verification."},
+    {id:"u5",name:"Compliance Pending",text:"Compliance with the observation is pending and requires appropriate corrective action."},
+    {id:"u6",name:"KYC Documents",text:"The availability and validity of the required KYC documents require verification."},
+    {id:"u7",name:"Register Maintenance",text:"The relevant register was not updated up to the date of verification."},
+    {id:"u8",name:"Approval Records",text:"The supporting approval records were not available for verification."},
+    {id:"u9",name:"Exception Monitoring",text:"The identified exceptions require examination, documentation and appropriate follow-up."},
+    {id:"u10",name:"Corrective Action",text:"The concerned officials may take appropriate corrective action and maintain supporting evidence of compliance."}
+  ]
+};
+
+function renderBankingPhrases(){
+
+  const category=$("#phraseCategory");
+  const search=$("#phraseSearch");
+  const results=$("#phraseResults");
+
+  if(!category || !search || !results)return;
+
+  const selectedCategory=category.value;
+  const query=search.value.trim().toLowerCase();
+
+  const phrases=bankingPhraseLibrary[selectedCategory]||[];
+
+  const filtered=phrases.filter(p=>
+    (p.name+" "+p.text).toLowerCase().includes(query)
+  );
+
+  if(!filtered.length){
+    results.innerHTML='<p class="hint">No matching phrases found.</p>';
+    return;
+  }
+
+  results.innerHTML=filtered.map(p=>`
+    <label class="phrase-item">
+      <input type="checkbox" class="phrase-check" value="${p.id}">
+      <span>
+        <b>${esc(p.name)}</b>
+        <small>${esc(p.text)}</small>
+      </span>
+    </label>
+  `).join("");
+}
+
+function insertSelectedBankingPhrases(){
+
+  const selected=$("#phraseResults").querySelectorAll(
+    ".phrase-check:checked"
+  );
+
+  if(!selected.length){
+    toast("Please select at least one phrase.");
+    return;
+  }
+
+  const target=$("#smartTarget").value;
+
+  if(!target){
+    toast("Please select a report field first.");
+    return;
+  }
+
+  const field=$("#"+target);
+
+  if(!field){
+    toast("Selected report field was not found.");
+    return;
+  }
+
+  const category=$("#phraseCategory").value;
+  const phrases=bankingPhraseLibrary[category]||[];
+
+  const chosen=[...selected].map(cb=>
+    phrases.find(p=>p.id===cb.value)
+  ).filter(Boolean);
+
+  const newText=chosen.map(p=>p.text).join("\n\n");
+
+  field.value=field.value.trim()
+    ?field.value.trim()+"\n\n"+newText
+    :newText;
+
+  field.dispatchEvent(new Event("input",{bubbles:true}));
+  field.dispatchEvent(new Event("change",{bubbles:true}));
+
+  updateProgress();
+
+  selected.forEach(cb=>cb.checked=false);
+
+  toast(chosen.length+" phrase(s) added to your report.");
+}
+
+$("#phraseCategory").addEventListener("change",renderBankingPhrases);
+$("#phraseSearch").addEventListener("input",renderBankingPhrases);
+$("#insertSelectedPhrases").addEventListener("click",insertSelectedBankingPhrases);
+
+renderBankingPhrases();
