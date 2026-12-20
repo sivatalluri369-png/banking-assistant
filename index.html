@@ -141,6 +141,51 @@
   <button type="button" class="primary dark" id="insertSmartText">Insert into selected field</button>
   <p class="hint">Always review the generated wording and verify facts before using it in an official report.</p>
 </section>
+      <!-- VERSION 1.4 BANKING PHRASE LIBRARY -->
+
+<section class="phrase-library">
+
+  <div class="smart-heading">
+    <span class="smart-icon">📚</span>
+    <div>
+      <h3>Banking Phrase Library</h3>
+      <p>Search and insert ready-to-use banking observations.</p>
+    </div>
+  </div>
+
+  <label for="phraseCategory">Select category</label>
+
+  <select id="phraseCategory">
+    <option value="atm">ATM Operations</option>
+    <option value="loan">Loan Inspection</option>
+    <option value="recovery">Loan Recovery</option>
+    <option value="audit">Audit Observations</option>
+  </select>
+
+  <label for="phraseSearch">Search phrases</label>
+
+  <input
+    type="search"
+    id="phraseSearch"
+    placeholder="Search e.g. stock, insurance, CCTV..."
+  >
+
+  <div id="phraseResults" class="phrase-results">
+    <p class="hint">Select a category to view available phrases.</p>
+  </div>
+
+  <button
+    type="button"
+    class="primary"
+    id="insertSelectedPhrases">
+    Add selected phrases to observations
+  </button>
+
+  <p class="hint">
+    Review each selected phrase and modify it to reflect actual inspection findings.
+  </p>
+
+</section>
       <div class="formactions">
         <button type="button" class="secondary" id="saveDraft">Save draft</button>
         <button type="button" class="primary" id="saveReport">Save completed report</button>
