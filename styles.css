@@ -73,3 +73,112 @@ footer{text-align:center;color:#93a0ac;font-size:10px;margin-top:35px}
 .pdf-help{background:white;color:#5c6e7e;font-size:11px;line-height:1.5;margin:0;padding:10px 14px;text-align:center}
 @media(min-width:600px){.templates{grid-template-columns:1fr 1fr}.formactions{grid-template-columns:1fr 1fr}}
 @media(max-width:430px){.saved-report{align-items:flex-start;flex-direction:column}.saved-actions{justify-content:flex-start}.top{padding:20px 15px}}
+/* ==========================================
+   VERSION 1.5 - PHOTO ATTACHMENTS
+========================================== */
+
+.photo-section{
+  background:white;
+  border:1px solid #dce5ec;
+  border-radius:13px;
+  padding:15px;
+  margin:22px 0;
+}
+
+.photo-section input[type="file"]{
+  display:block;
+  width:100%;
+  padding:12px;
+  background:#f5f8fa;
+  border:1px dashed #aebfcd;
+  border-radius:9px;
+  font-size:12px;
+}
+
+.photo-preview{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-top:15px;
+}
+
+.photo-card{
+  min-width:0;
+  background:#f4f7fa;
+  border:1px solid #dce5ec;
+  border-radius:10px;
+  padding:8px;
+}
+
+.photo-card img{
+  width:100%;
+  height:125px;
+  object-fit:cover;
+  border-radius:7px;
+}
+
+.photo-caption{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  margin-top:7px;
+}
+
+.photo-caption input{
+  width:100%;
+  min-width:0;
+  padding:8px;
+  border:1px solid #dce5ec;
+  border-radius:7px;
+  font-size:11px;
+}
+
+/* Photographs in generated PDF */
+
+.photo-report-section{
+  margin-top:30px;
+  page-break-before:auto;
+}
+
+.photo-report-section h2{
+  font-size:15pt;
+  color:#173b58;
+  border-bottom:2px solid #173b58;
+  padding-bottom:8px;
+  margin-bottom:18px;
+}
+
+.report-photo-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+}
+
+.report-photo{
+  margin:0 0 15px;
+  text-align:center;
+  page-break-inside:avoid;
+  break-inside:avoid;
+}
+
+.report-photo img{
+  display:block;
+  width:100%;
+  max-height:230px;
+  object-fit:contain;
+  border:1px solid #ccd5dd;
+  border-radius:5px;
+}
+
+.report-photo p{
+  font-size:9pt;
+  font-weight:bold;
+  margin:7px 0;
+  color:#263f55;
+}
+
+@media(max-width:430px){
+  .photo-preview{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
