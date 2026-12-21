@@ -974,14 +974,21 @@ const loanRateMaster = {
 };
 
 const fixedLoanRates = [
-  {title:"Education Loan", rows:[
-    ["Up to ₹7.50 lakh","10.00%"],
-    ["Above ₹7.50 lakh – India","9.60%"],
-    ["Above ₹7.50 lakh – Abroad","9.25%"]
-  ]},
-  {title:"Canara Pension Loan", rows:[
-    ["All eligible categories","RLLR + 2.75%"]
-  ]}
+  const fixedLoanRates = [
+  {
+    title: "Education Loan",
+    rows: [
+      ["Up to ₹7.50 lakh", 2.00],
+      ["Above ₹7.50 lakh – India", 1.60],
+      ["Above ₹7.50 lakh – Abroad", 1.25]
+    ]
+  },
+  {
+    title: "Canara Pension Loan",
+    rows: [
+      ["All eligible categories", "RLLR + 2.75%"]
+    ]
+  }
 ];
 
 function getCurrentRLLR(){
